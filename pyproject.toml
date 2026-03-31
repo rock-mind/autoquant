@@ -1,0 +1,22 @@
+[project]
+name = "autoquant"
+version = "0.1.0"
+description = "Autonomous A-share quantitative trading strategy optimization powered by AI agents"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+readme = "README.md"
+dependencies = [
+    "akshare>=1.14",
+    "baostock>=0.8",
+    "tushare>=1.4",
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "matplotlib>=3.7",
+    "pyarrow>=14.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=7.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

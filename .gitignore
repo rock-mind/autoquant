@@ -1,0 +1,28 @@
+# Data
+data/
+
+# Generated
+simulations/
+run.log
+results.tsv
+results_archive/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# Claude Code
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
