@@ -31,7 +31,7 @@ graph LR
 ## Quick Start
 
 ```bash
-git clone https://github.com/USERNAME/autoquant.git
+git clone https://github.com/rock-mind/autoquant.git
 cd autoquant
 uv sync
 uv run backtest.py
