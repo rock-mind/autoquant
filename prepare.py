@@ -1,3 +1,4 @@
+# prepare.py
 """
 AutoQuant Data Layer
 Multi-source data download, cross-validation, and local caching.
@@ -175,9 +176,16 @@ class TushareProvider(DataProvider):
 
 
 def _init_providers() -> list[DataProvider]:
+    """Initialize data providers in priority order.
+    BaoStock first (most stable for A-shares, consistent qfq adjustment).
+    AKShare second (broader coverage, but rate-limited).
+    Tushare last (requires token).
+    The FIRST successful provider's data is used as the source of truth
+    to avoid mixing different adjustment factors.
+    """
     providers = []
-    providers.append(AKShareProvider())
     providers.append(BaoStockProvider())
+    providers.append(AKShareProvider())
     try:
         token = os.environ.get("TUSHARE_TOKEN", "")
         if token:
@@ -292,7 +300,7 @@ def get_stock_list(filters: dict | None = None) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    print("=== AutoTrade Data Preparation ===")
+    print("=== AutoQuant Data Preparation ===")
     print("Fetching stock list...")
     stocks = get_stock_list(filters={"exclude_st": True})
     print(f"Found {len(stocks)} stocks")

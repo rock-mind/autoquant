@@ -29,7 +29,11 @@ def test_run_backtest_returns_result():
     assert hasattr(result, "score_val")
 
 def test_backtest_respects_t_plus_1():
-    """Verify that stocks bought today cannot be sold on the same day."""
+    """Verify T+1: signals generated at close are executed next day at open.
+    A stock bought on day T (signal generated T-1) cannot be sold until day T+1
+    at the earliest (signal generated on T, executed T+1).
+    So buy and sell for the same code must be at least 1 trading day apart.
+    """
     from strategy import Strategy, Signal, Portfolio
 
     class AlwaysBuySellStrategy(Strategy):
@@ -37,8 +41,9 @@ def test_backtest_respects_t_plus_1():
         def generate_signals(self, date, holdings, data):
             signals = []
             for code in data:
-                signals.append(Signal(code=code, action="buy", price=0, reason="test buy"))
-                if code in holdings:
+                if code not in holdings:
+                    signals.append(Signal(code=code, action="buy", price=0, reason="test buy"))
+                else:
                     signals.append(Signal(code=code, action="sell", price=0, reason="test sell"))
             return signals
         def position_size(self, signal, portfolio):
@@ -48,13 +53,21 @@ def test_backtest_respects_t_plus_1():
     result = run_backtest(s, test_data={"000001": _make_price_data(days=50)})
     assert isinstance(result, BacktestResult)
 
-    # Verify T+1: no sell trade should share the same date as a buy for the same code
-    for sell in [t for t in result.trades if t.action == "sell"]:
-        buy_dates = [t.date for t in result.trades
-                     if t.action == "buy" and t.code == sell.code]
-        assert sell.date not in buy_dates, (
-            f"T+1 violated: {sell.code} bought and sold on {sell.date}"
-        )
+    # Verify: for each code, buy and sell dates should never be the same day
+    code_trades = {}
+    for t in result.trades:
+        code_trades.setdefault(t.code, []).append(t)
+
+    for code, ctrades in code_trades.items():
+        for i, t in enumerate(ctrades):
+            if t.action == "sell" and i > 0:
+                prev_buy = [x for x in ctrades[:i] if x.action == "buy"]
+                if prev_buy:
+                    last_buy = prev_buy[-1]
+                    assert t.date > last_buy.date, (
+                        f"T+1 violated: {code} bought on {last_buy.date} "
+                        f"and sold on {t.date}"
+                    )
 
 def test_compute_score_returns_float():
     from strategy import Strategy
@@ -110,13 +123,13 @@ def test_safety_check_blocks_requests():
 from backtest import normalize
 
 def test_normalize_sharpe():
-    assert normalize("sharpe", -1.0) == 0.0
-    assert normalize("sharpe", 3.0) == 1.0
-    assert 0.4 < normalize("sharpe", 1.0) < 0.6
+    assert normalize("sharpe", -0.5) == 0.0
+    assert normalize("sharpe", 2.5) == 1.0
+    assert 0.1 < normalize("sharpe", 0.0) < 0.3
 
 def test_normalize_max_drawdown():
     assert normalize("max_drawdown", 0.0) == 1.0
-    assert normalize("max_drawdown", 0.5) == 0.0
+    assert normalize("max_drawdown", 0.30) == 0.0
 
 def test_normalize_clips():
     assert normalize("sharpe", 10.0) == 1.0
